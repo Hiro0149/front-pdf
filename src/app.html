@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- Front PDF v1.1.1 | Copyright (c) 2026 Front Softworks | MIT License (see script#lic-mit) | Official source: GitHub Releases | Third-party licenses: script#lic-3rd -->
+<!-- Front PDF v1.3.0 | Copyright (c) 2026 Front Softworks | MIT License (see script#lic-mit) | Official source: GitHub Releases | Third-party licenses: script#lic-3rd -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob: data:; style-src 'unsafe-inline' blob: data:; img-src data: blob:; font-src data: blob:; media-src data: blob:; worker-src blob: data:; connect-src data: blob:; frame-src blob: data:; child-src blob: data:; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <!-- 通信の禁止：このページはインターネットへの読み書き（fetch・画像の読み込み・フォーム送信など）をブラウザの仕組みで禁止しています。データはこの PC の中から出ません。 -->
-<meta name="description" content="Front PDF v1.1.1 (c) 2026 Front Softworks, MIT License. Offline single-file PDF editor. Full user/AI manual is embedded in the script#ai-manual block below.">
+<meta name="description" content="Front PDF v1.3.0 (c) 2026 Front Softworks, MIT License. Offline single-file PDF editor. Full user/AI manual is embedded in the script#ai-manual block below.">
 <script type="text/markdown" id="ai-manual">
 /*__MANUAL__*/
 </script>
@@ -537,6 +537,7 @@ legend{padding:0 4px}
 <script>/*__PDFLIB__*/</script>
 <script>/*__PDFJS__*/</script>
 <script type="text/plain" id="pdfworker">/*__WORKER__*/</script>
+<script type="text/plain" id="exceljs">/*__EXCELJS__*/</script>
 <script>/*__QR__*/</script>
 <script>/*__LIC__*/</script>
 <script>const CMAPS=/*__CMAPS__*/;const WASM=/*__WASM__*/;</script>
@@ -561,7 +562,7 @@ function canvasBlob(c){return new Promise(r=>c.toBlob(r,'image/png'));}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},5000);}
 const isTyping=t=>t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT');
 /* ===== 公式情報（公開時に OFFICIAL_URL を GitHub Releases の URL にする） ===== */
-const APP_VER='1.1.1',OFFICIAL_URL='/*__SITEURL__*/',AUTHOR='Front Softworks';
+const APP_VER='1.3.0',OFFICIAL_URL='/*__SITEURL__*/',AUTHOR='Front Softworks';
 const OFFICIAL_SHOW=()=>OFFICIAL_URL||'GitHub Releases（公開準備中）';
 /* アクティベーション（ブラウザごとの ID 方式）。ACT は build.py で SITE_URL を設定し ACTIVATION=True のときだけ true になる */
 const ACT=/*__ACT__*/false;
@@ -1628,18 +1629,18 @@ $('#edArea').addEventListener('pointerdown',e=>{state.area='view';if((e.target==
 new ResizeObserver(()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(ed.p&&$('#edZoom').value.startsWith('fit'))edRenderBase();},120);}).observe($('#edArea'));
 function dropZone(e){const el=e.target;return el&&el.closest?(el.closest('#edArea')&&ed.p&&VS.mode!=='grid'?'view':'page'):'page';}
 function clearDZ(){$('#edArea').classList.remove('dz');$('#side').classList.remove('dz');}
-document.addEventListener('dragover',e=>{if(document.body.dataset.view==='desk')return;if(dragging)return;e.preventDefault();const types=[...(e.dataTransfer.types||[])];if(!types.includes('Files'))return;clearDZ();(dropZone(e)==='view'?$('#edArea'):$('#side')).classList.add('dz');});
+document.addEventListener('dragover',e=>{if(document.body.dataset.view!=='editor')return;if(dragging)return;e.preventDefault();const types=[...(e.dataTransfer.types||[])];if(!types.includes('Files'))return;clearDZ();(dropZone(e)==='view'?$('#edArea'):$('#side')).classList.add('dz');});
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)clearDZ();});
-document.addEventListener('drop',async e=>{if(document.body.dataset.view==='desk')return;clearDZ();if(dragging)return;e.preventDefault();if(LOCKED)return;const fs=[...e.dataTransfer.files];if(!fs.length)return;
+document.addEventListener('drop',async e=>{if(document.body.dataset.view!=='editor')return;clearDZ();if(dragging)return;e.preventDefault();if(LOCKED)return;const fs=[...e.dataTransfer.files];if(!fs.length)return;
   const imgs=fs.filter(f=>f.type.startsWith('image/'));
   if(dropZone(e)==='view'&&imgs.length===fs.length){{const st=e.target.closest&&e.target.closest('.stage');const k=st?PANES.findIndex(Q=>$(Q.st)===st):-1;if(k>=0&&k<ed.panes.length)activatePane(k);}let P=clientToPage(e.clientX,e.clientY);for(const f of imgs){await addImageObj(f,P);P={x:P.x+18,y:P.y+18};}return;}
   addFiles(fs);});
-document.addEventListener('paste',async e=>{if(document.body.dataset.view==='desk'||isTyping(e.target)||LOCKED)return;const items=[...(e.clipboardData?.items||[])];const im=items.find(i=>i.type.startsWith('image/'));
+document.addEventListener('paste',async e=>{if(document.body.dataset.view!=='editor'||isTyping(e.target)||LOCKED)return;const items=[...(e.clipboardData?.items||[])];const im=items.find(i=>i.type.startsWith('image/'));
   if(im){e.preventDefault();const f=im.getAsFile();if(pasteTarget()==='view')await addImageObj(f);else await addFiles([new File([f],'貼り付け画像.png',{type:f.type})]);return;}
   if(ed.p){const t=e.clipboardData.getData('text/plain');if(t){e.preventDefault();const[dw,dh]=edDisp().dims;const o=newObj('text',{text:t,x:0,y:0});o.x=(dw-o.w)/2;o.y=(dh-o.h)/2;ed.p.objects.push(o);afterEdit();setTool('select');selectObj(o);}}});
 document.addEventListener('keydown',e=>{
   if(document.querySelector('.modal.show')){if(e.key==='Escape'){const m=document.querySelector('.modal.show');if(m.id!=='dlgBusy'&&m.id!=='dlgUnlock')m.classList.remove('show');}return;}
-  if(document.body.dataset.view==='desk')return;
+  if(document.body.dataset.view!=='editor')return;
   const typing=isTyping(e.target),ctrl=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
   if(ctrl&&k==='o'){e.preventDefault();$('#fileIn').click();return;}
   if(ctrl&&k==='s'){e.preventDefault();if(work.origin&&work.dir&&!/\.(frontpdf|pdfkobo)$/i.test(work.name||''))doOverwrite();else openSave();return;}

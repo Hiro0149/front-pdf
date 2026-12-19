@@ -6,7 +6,7 @@ function dlog(s){const t=new Date().toTimeString().slice(0,8);DKLOG.push('['+t+'
 function dmsg(s){$('#dkMsg').textContent=s;}
 window.addEventListener('error',e=>dlog('エラー: '+e.message));
 window.addEventListener('unhandledrejection',e=>dlog('エラー: '+((e.reason&&e.reason.message)||e.reason)));
-const DKIND=n=>/\.pdf$/i.test(n)?'pdf':/\.(frontpdf|pdfkobo)$/i.test(n)?'fp':/\.(jpe?g|png)$/i.test(n)?'img':null;
+const DKIND=n=>/\.pdf$/i.test(n)?'pdf':/\.(frontpdf|pdfkobo)$/i.test(n)?'fp':/\.(jpe?g|png)$/i.test(n)?'img':/\.(xlsx|xlsm|xls)$/i.test(n)?'xls':null;
 const DEXT=n=>(n.match(/\.([^.]+)$/)||['',''])[1].toUpperCase();
 const DSETTINGS='.frontpdf-desk';
 const TRASH='_削除予定';
@@ -118,15 +118,21 @@ function dLayout(){
     desk.appendChild(c);dio.observe(c);}
   desk.style.height=(maxY+40)+'px';
   $('#dkHello').style.display=DK.cur&&DK.items.length?'none':'flex';
-  if(DK.cur&&!DK.items.length)$('#dkHello').innerHTML='<div>このフォルダには PDF・作業ファイル・画像がありません<br><small>エクスプローラーからドラッグ＆ドロップで取り込めます</small></div>';
+  if(DK.cur&&!DK.items.length)$('#dkHello').innerHTML='<div>このフォルダには PDF・作業ファイル・画像・Excel がありません<br><small>エクスプローラーからドラッグ＆ドロップで取り込めます</small></div>';
   DK.shown=shown;DK.filt=!!q;dCountTxt();dActs();
 }
 async function dThumb(c){
   const it=c._it,th=c.querySelector('.th');
   try{const f=await it.h.getFile();const ck=it.name+'|'+f.size+'|'+f.lastModified;const hit=DK.thumbs.get(ck);
-    const put=u=>{const img=new Image();img.src=u;th.innerHTML='';th.appendChild(img);};
+    const put=u=>{if(u.startsWith('x:')){dXMark(th,u.slice(2));return;}const img=new Image();img.src=u;th.innerHTML='';th.appendChild(img);};
     if(hit){put(hit);return;}
     if(it.kind==='img'){const u=URL.createObjectURL(f);DK.thumbs.set(ck,u);put(u);return;}
+    if(it.kind==='xls'){const tip=it.name+'\n'+Math.round(f.size/1024)+' KB ／ '+new Date(f.lastModified).toLocaleString();
+      if(/\.xls$/i.test(it.name)){DK.thumbs.set(ck,'x:古い形式（.xls）');put('x:古い形式（.xls）');c.querySelector('.nm').title=tip;return;}
+      const v=await dXlsView(it,f);
+      if(v.noArea){DK.thumbs.set(ck,'x:印刷範囲なし');put('x:印刷範囲なし');c.querySelector('.nm').title=tip+'\n印刷範囲が設定されていません';return;}
+      const cv=await v.render(0,Math.min(800,Math.max(340,DK.size*2)));const u=cv.toDataURL('image/jpeg',.85);DK.thumbs.set(ck,u);put(u);
+      it.pages=v.pages;c.querySelector('.nm').title=tip+'\n印刷 '+v.pages+' ページ';return;}
     let bytes=new Uint8Array(await f.arrayBuffer()),label='';
     if(it.kind==='fp'){const r=await dWorkFirst(bytes);if(!r){th.innerHTML='<span class="ph">作業ファイル</span>';return;}
       if(r.thumb){it.pages=r.pages;DK.thumbs.set(ck,r.thumb);put(r.thumb);c.querySelector('.nm').title=it.name+'\n'+r.pages+' ページ ／ '+Math.round(f.size/1024)+' KB ／ '+new Date(f.lastModified).toLocaleString();return;}
@@ -139,6 +145,12 @@ async function dThumb(c){
     c.querySelector('.nm').title=it.name+'\n'+it.pages+' ページ ／ '+Math.round(f.size/1024)+' KB ／ '+new Date(f.lastModified).toLocaleString();
   }catch(e){th.innerHTML='<span class="ph">表示できません</span>';dlog('サムネイル失敗 '+it.name+': '+e.message);}
 }
+/* Excel: 印刷範囲の 1 ページ目の印刷イメージ（XlsView）。重いので 1 つずつ順番に作る。印刷範囲がなければ × の印 */
+let dXlsQ=Promise.resolve(),dXlsLast=null;
+function dXlsView(it,f){const key=it.name+'|'+f.size+'|'+f.lastModified;if(dXlsLast&&dXlsLast.key===key)return dXlsLast.p;
+  const p=dXlsQ.then(async()=>{await tlExcelJS();return XlsView.open(new Uint8Array(await f.arrayBuffer()),{name:it.name});});
+  dXlsQ=p.catch(()=>{});dXlsLast={key,p};p.catch(()=>{if(dXlsLast&&dXlsLast.p===p)dXlsLast=null;});return p;}
+function dXMark(th,label){th.innerHTML='<div class="xmark"><i></i><span></span></div>';th.querySelector('span').textContent=label;}
 async function dWorkFirst(raw){// 作業ファイルの1ページ目：保存時のサムネ画像があればそれ、無ければ元PDF（書き込みなし）
   try{if(new TextDecoder().decode(raw.subarray(0,8))!==KOBO_MAGIC)return null;let body=raw.subarray(9);
     if(String.fromCharCode(raw[8])==='Z')body=await streamConv(body,new DecompressionStream('gzip'));
@@ -162,15 +174,21 @@ function dStartDrag(ev,c){
   document.body.appendChild(gh);const wr=$('#dkArea').getBoundingClientRect();let moved=false,over=null,target=null;
   for(const s of starts)s.x.classList.add('dragging');
   const mv=e=>{const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>3)moved=true;if(!moved)return;
-    const out=e.clientX<wr.left;gh.style.display=out?'block':'none';gh.style.left=(e.clientX+8)+'px';gh.style.top=(e.clientY+8)+'px';
+    dToolHover(dToolAt(e));
+    const tb=$('#dkToolBig').getBoundingClientRect(),onTool=e.clientX>=tb.left&&e.clientX<=tb.right&&e.clientY>=tb.top&&e.clientY<=tb.bottom;$('#dkToolBig').classList.toggle('drop',onTool);
+    const out=e.clientX<wr.left||e.clientY<wr.top;gh.style.display=out?'block':'none';gh.style.left=(e.clientX+8)+'px';gh.style.top=(e.clientY+8)+'px';
     for(const s of starts){s.x.style.opacity=out?'.35':'';s.x.style.left=Math.max(0,s.l+dx)+'px';s.x.style.top=Math.max(0,s.t+dy)+'px';}
     const el=document.elementFromPoint(e.clientX,e.clientY);const tn=el&&el.closest&&el.closest('#dkTree .tn');
     document.querySelectorAll('#dkTree .tn.drop').forEach(x=>x!==tn&&x.classList.remove('drop'));if(tn)tn.classList.add('drop');over=tn;
     let tc=null;if(!tn){for(const x of document.elementsFromPoint(e.clientX,e.clientY)){const cc=x.closest&&x.closest('.dcard');if(cc&&!cc.classList.contains('sel')&&!cc.classList.contains('dghost')){tc=cc;break;}}}
     document.querySelectorAll('.dcard.mtarget').forEach(x=>x!==tc&&x.classList.remove('mtarget'));if(tc)tc.classList.add('mtarget');target=tc;for(const s of starts)s.x.classList.toggle('over',!!tc);};
-  const up=async()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);gh.remove();document.querySelectorAll('#dkTree .tn.drop').forEach(x=>x.classList.remove('drop'));
+  const up=async e=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);gh.remove();document.querySelectorAll('#dkTree .tn.drop').forEach(x=>x.classList.remove('drop'));
     for(const s of starts){s.x.style.opacity='';s.x.classList.remove('dragging','over');}
     document.querySelectorAll('.dcard.mtarget').forEach(x=>x.classList.remove('mtarget'));
+    const tw=moved?dToolAt(e):null;dToolHover(null);
+    const tbtn=$('#dkToolBig'),toBtn=moved&&tbtn.classList.contains('drop');tbtn.classList.remove('drop');
+    if(toBtn){for(const s of starts){s.x.style.left=s.l+'px';s.x.style.top=s.t+'px';}dToolOpen('1',dSelItems());return;}   // ［ツール］ボタンの上で離した → ツールへ渡す（開いていなければ開く）
+    if(tw){for(const s of starts){s.x.style.left=s.l+'px';s.x.style.top=s.t+'px';}dToolSend(tw,dSelItems());return;}
     if(over&&moved){for(const s of starts){s.x.style.left=s.l+'px';s.x.style.top=s.t+'px';}await over._drop([...DK.sel]);return;}
     if(target&&moved){for(const s of starts){s.x.style.left=s.l+'px';s.x.style.top=s.t+'px';}dMergeAsk([...dSelItems(),target._it]);return;}
     if(moved){const mz=Math.max(0,...Object.values(DK.pos).map(q=>q.z||0));for(const s of starts){DK.pos[s.x._it.name]=mz?{x:s.x.offsetLeft,y:s.x.offsetTop,z:mz+1}:{x:s.x.offsetLeft,y:s.x.offsetTop};if(mz)s.x.style.zIndex=mz+1;}dSavePos();}};
@@ -204,7 +222,7 @@ async function dWrite(dir,name,blob){return dRetry(async()=>{const fh=await dir.
 function dSplit(n){const m=n.match(/^(.*?)(\.[^.]+)?$/);return[m[1],m[2]||''];}
 async function dFreeName(dir,name,suf){const[b,e]=dSplit(name);let nn=suf?b+suf+e:name,k=2;while(await dExists(dir,nn))nn=b+(suf||'')+' ('+(k++)+')'+e;return nn;}
 // エディターのウインドウで行った保存を、デスクの［元に戻す］の履歴に渡す（IndexedDB 経由）
-async function dDeskOp(op){if(!new URLSearchParams(location.search).get('open')&&!new URLSearchParams(location.search).get('editor')){dPush(op);return;}
+async function dDeskOp(op){const qp=new URLSearchParams(location.search);if(!qp.get('open')&&!qp.get('editor')&&!qp.get('tool')){dPush(op);return;}
   try{const q=(await dGet('pendingOps'))||[];q.push(op);await dSet('pendingOps',q);}catch(e){dlog('履歴の受け渡し失敗: '+e.message);}}
 async function dPullOps(){try{const q=await dGet('pendingOps');if(q&&q.length){await dSet('pendingOps',[]);for(const op of q)dPush(op);dlog('エディターでの保存 '+q.length+' 件を［元に戻す］の履歴に追加');}}catch(e){}}
 function dPush(op){DK.hist.push(op);if(DK.hist.length>200)DK.hist.shift();DK.fut=[];dActs();}
@@ -260,7 +278,7 @@ async function dPaste(){
   if(n)dmsg(n+' 件を貼り付けました（Ctrl+Z で戻せます）');await dOpenDir(DK.cur,DK.path,true);
 }
 async function dImport(files,dir,path){
-  let n=0;for(const f of files){if(!DKIND(f.name)){dmsg('PDF・作業ファイル・JPG・PNG 以外は取り込めません：'+f.name);continue;}
+  let n=0;for(const f of files){if(!DKIND(f.name)){dmsg('PDF・作業ファイル・JPG・PNG・Excel 以外は取り込めません：'+f.name);continue;}
     try{const nn=await dFreeName(dir,f.name);await dWrite(dir,nn,f);n++;dPush({t:'create',dir,name:nn,label:'取り込み '+nn});dlog('取り込み（コピー）: '+nn+' → '+path.join(' / '));}
     catch(e){dlog('取り込み失敗: '+e.message);msg('取り込めません',f.name+'\n'+e.message);}}
   if(n)dmsg(n+' 件を「'+path[path.length-1]+'」に取り込みました（コピー）');if(DK.cur)await dOpenDir(DK.cur,DK.path,true);
@@ -269,10 +287,11 @@ async function dImport(files,dir,path){
 /* ---------- 結合（サムネイルを重ねる） ---------- */
 let MG=[];
 function dMergeAsk(list){
+  if(list.some(i=>i.kind==='xls')){msg('結合','Excel のファイルは結合できません（PDF・作業ファイル・画像を選んでください）。');return;}
   MG=list;const hasFp=list.some(i=>i.kind==='fp');$('#mgExt').textContent=hasFp?'.frontpdf':'.pdf';$('#mgFpNote').style.display=hasFp?'block':'none';dMergeList();const[b]=dSplit(list[0].name);$('#mgName').value=b.replace(/_作業ファイル$/,'').replace(/_p\d+$/,'')+'_結合';$('#mgTrash').checked=true;
   $('#mgImgNote').style.display=list.some(i=>i.kind==='img')?'block':'none';openDlg('#dkMergeDlg');setTimeout(()=>$('#mgName').select(),30);}
 function dMergeList(){const box=$('#mgList');box.innerHTML='';MG.forEach((it,i)=>{const r=document.createElement('div');r.className='mi';
-  r.innerHTML='<b>'+(i+1)+'</b><span class="tag" style="background:'+(it.kind==='img'?'#2f8a4a':it.kind==='fp'?'#2f5fc8':'#c8382c')+'">'+DEXT(it.name)+'</span><span class="n"></span><button title="上へ">↑</button><button title="下へ">↓</button>';
+  r.innerHTML='<b>'+(i+1)+'</b><span class="tag" style="background:'+(it.kind==='img'?'#7a3fb0':it.kind==='fp'?'#2f5fc8':'#c8382c')+'">'+DEXT(it.name)+'</span><span class="n"></span><button title="上へ">↑</button><button title="下へ">↓</button>';
   r.querySelector('.n').textContent=it.name;const[u,dn]=r.querySelectorAll('button');u.disabled=!i;dn.disabled=i===MG.length-1;
   u.onclick=()=>{[MG[i-1],MG[i]]=[MG[i],MG[i-1]];dMergeList();};dn.onclick=()=>{[MG[i+1],MG[i]]=[MG[i],MG[i+1]];dMergeList();};box.appendChild(r);});}
 $('#mgGo').onclick=async()=>{
@@ -392,8 +411,8 @@ async function dNewFolder(){
 
 /* ---------- 印刷 ---------- */
 async function dPrint(list){
-  list=(list||dSelItems());const ok=list.filter(i=>i.kind!=='fp');
-  if(!ok.length){msg('印刷','印刷する PDF・画像を選んでください（作業ファイルはエディターで開いて印刷してください）。');return;}
+  list=(list||dSelItems());const ok=list.filter(i=>i.kind!=='fp'&&i.kind!=='xls');
+  if(!ok.length){msg('印刷','印刷する PDF・画像を選んでください（作業ファイルはエディターで、Excel は Excel で開いて印刷してください）。');return;}
   try{busy('印刷の準備中...',0.02);const src=[];for(const it of ok){const f=await it.h.getFile();src.push(it.kind==='img'?{blob:f}:{bytes:new Uint8Array(await f.arrayBuffer())});}
     dlog('印刷: '+ok.map(i=>i.name).join('、'));await printDocs(src);}
   catch(e){busy(false);msg('印刷できません',e.message||String(e));}
@@ -422,9 +441,9 @@ $('#deskWin').addEventListener('contextmenu',e=>{
   if(!DK.cur){dMenu(e.clientX,e.clientY,[{t:'フォルダを選ぶ',f:dPickRoot}]);return;}
   const c=e.target.closest('.dcard');
   if(c){if(!DK.sel.has(c._it.name)){DK.sel.clear();DK.sel.add(c._it.name);dRefreshSel();}
-    const its=dSelItems(),n=its.length,pdfs=its.filter(i=>i.kind==='pdf').length,one=n===1;
+    const its=dSelItems(),n=its.length,pdfs=its.filter(i=>i.kind==='pdf').length,xlss=its.filter(i=>/\.xls[xm]$/i.test(i.name)).length,one=n===1;
     dMenu(e.clientX,e.clientY,[
-      {t:'開く',k:'Enter',f:()=>dOpenItem(its[0]),off:!one},
+      {t:one&&its[0].kind==='xls'?'Excel で開く':'開く',k:'Enter',f:()=>dOpenItem(its[0]),off:!one},
       {t:'プレビュー',k:'Space',f:()=>dPreview(its[0])},
       {t:n>1?'選んだ '+n+' 件を印刷':'印刷',k:'Ctrl+P',f:()=>dPrint(its)},
       '-',
@@ -435,6 +454,8 @@ $('#deskWin').addEventListener('contextmenu',e=>{
       '-',
       {t:n>1?'選んだ '+n+' 件を結合':'結合（2件以上を選んでください）',f:async()=>dMergeAsk(await dMergeOrder(its)),off:n<2},
       {t:'ページごとにばらす',f:()=>dSplitAsk(its),off:!its.some(i=>i.kind==='pdf'||i.kind==='fp')},
+      {t:pdfs>1?'選んだ PDF '+pdfs+' 件を Excel に変換':'Excel に変換（PDF → Excel）',f:()=>dToolOpen('pdf2excel',its),off:!pdfs},
+      ...(xlss?[{t:xlss>1?'選んだ Excel '+xlss+' 件をプレーン Excel に変換':'プレーン Excel に変換',f:()=>dToolOpen('excel2plain',its)}]:[]),
       '-',
       {t:'_削除予定へ',k:'Delete',f:dTrash}]);}
   else{DK.sel.clear();dRefreshSel();
@@ -446,17 +467,67 @@ $('#deskWin').addEventListener('contextmenu',e=>{
       {t:'名前順に整列',f:()=>$('#dkAlign').click()},
       ...(DK.path[DK.path.length-1]===TRASH?['-',{t:'空にする（完全に削除）',f:()=>dEmptyTrash(DK.cur,DK.path)}]:[]),
       {t:'更新',f:()=>dOpenDir(DK.cur,DK.path)},
+      {t:'フォルダの場所を登録（Excel で開くため）',f:()=>dAskRootPath()},
       '-',
       {t:'元に戻す',k:'Ctrl+Z',f:()=>dUndoRedo('undo'),off:!DK.hist.length},
       {t:'やり直し',k:'Ctrl+Y',f:()=>dUndoRedo('redo'),off:!DK.fut.length}]);}
 });
 function dCopySel(){DK.clip=dSelItems().map(i=>({h:i.h,name:i.name,from:DK.path.join('/')}));dmsg(DK.clip.length+' 件をコピーしました（Ctrl+V で貼り付け）');}
 
+/* ---------- Excel を、この PC の Excel で開く ----------
+   ブラウザはファイルの場所（フルパス）を知れないので、デスクで選んだいちばん上のフォルダの場所を一度だけ登録してもらい、
+   「登録した場所＋フォルダ＋ファイル名」を Office の起動用リンク（ms-excel:ofe|u|file:///…）にして開く。開くのは元のファイル */
+const DROOTP='deskRootPath';
+function dRootPath(){const m=LS.get(DROOTP,{})||{};return DK.root?m[DK.root.name]||dGuessRoot():null;}
+// 登録がなくても、この Front_PDF.html 自身の場所（file:///C:/…）の途中にデスクのフォルダ名があれば、そこまでをフォルダの場所とみなす
+function dGuessRoot(){try{if(location.protocol!=='file:'||!DK.root)return null;const seg=decodeURIComponent(location.pathname).replace(/^\/+/,'').split('/');
+  const unc=!!location.host;const nm=DK.root.name.toLowerCase();for(let i=seg.length-2;i>=0;i--)if(seg[i].toLowerCase()===nm){const p=(unc?BS+BS+location.host+BS:'')+seg.slice(0,i+1).join(BS);return /^[A-Za-z]:/.test(p)||unc?p:null;}
+}catch(e){}return null;}
+const BS='\\';   // 円記号（Windows のフォルダの区切り）
+function dAskRootPath(){
+  if(!DK.root){msg('フォルダの場所','先に［フォルダを選ぶ］でフォルダを選んでください。');return false;}
+  const nm=DK.root.name;
+  const v=prompt(tr('Excel のファイルを Excel で開くために、デスクで選んだフォルダ「'+nm+'」の場所を一度だけ登録します。\nエクスプローラーでそのフォルダを開き、上のアドレス欄の文字をコピーして、ここに貼り付けてください。\n（例：C:'+BS+'Users'+BS+'…'+BS+nm+'）'),dRootPath()||'');
+  if(v==null)return false;
+  // 「パスのコピー」で付く " " や、最後の区切りは外す。/ は \ にそろえる
+  const p=v.trim().replace(/^"+|"+$/g,'').trim().split('/').join(BS).replace(/\\+$/,'');
+  if(!p)return false;
+  const drive=/^[A-Za-z]:\\/.test(p),unc=/^\\\\[^\\]+\\[^\\]+/.test(p);
+  if(!drive&&!unc){msg('フォルダの場所','「C:'+BS+'…」のような、ドライブから始まる場所を貼り付けてください。');return false;}
+  const last=p.split(BS).pop();
+  if(last.toLowerCase()!==nm.toLowerCase()){msg('フォルダの場所','フォルダ「'+nm+'」の場所ではないようです。最後が「'+BS+nm+'」で終わる場所を貼り付けてください。');return false;}
+  const m=LS.get(DROOTP,{})||{};m[nm]=p;LS.set(DROOTP,m);dlog('フォルダの場所を登録: '+nm+' → '+p);dmsg('フォルダ「'+nm+'」の場所を登録しました');return true;}
+// C:\a\b c.xlsx → file:///C:/a/b%20c.xlsx 、 \\server\share\x.xlsx → file://server/share/x.xlsx
+function dFileUrl(p){
+  if(p.startsWith(BS+BS)){const seg=p.slice(2).split(BS);return 'file://'+seg[0]+'/'+seg.slice(1).map(encodeURIComponent).join('/');}
+  const seg=p.split(BS);return 'file:///'+seg[0]+'/'+seg.slice(1).map(encodeURIComponent).join('/');}
+/* 起動用リンクを開き、ソフトが反応したか（確認の画面が出る・ソフトが前に出る＝このページが前面でなくなる）を少し待って確かめる。
+   その仕組みがこの PC にないと何も起きない → 次のソフトを試す */
+const DXAPPS=[{id:'excel',name:'Excel',uri:u=>'ms-excel:ofe|u|'+u},{id:'libre',name:'LibreOffice',uri:u=>'vnd.libreoffice.command:ofe|u|'+u}];
+function dLaunch(href){return new Promise(res=>{let hit=false;const on=()=>{hit=true;},f0=document.hasFocus();
+  window.addEventListener('blur',on);document.addEventListener('visibilitychange',on);
+  const a=document.createElement('a');a.href=href;a.style.display='none';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>{window.removeEventListener('blur',on);document.removeEventListener('visibilitychange',on);res(hit||(f0&&!document.hasFocus()));},1500);});}
+let dXOpening=false;
+async function dOpenExcel(it){
+  if(dXOpening)return;
+  if(!dRootPath()&&!dAskRootPath())return;
+  const full=dRootPath()+BS+[...DK.path.slice(1),it.name].join(BS),url=dFileUrl(full);
+  const pref=LS.get('deskXlApp','excel'),order=[...DXAPPS].sort((a,b)=>(b.id===pref)-(a.id===pref));
+  dXOpening=true;dmsg('開いています：'+it.name);
+  try{for(const app of order){dlog(app.name+' で開く: '+full);
+      if(await dLaunch(app.uri(url))){LS.set('deskXlApp',app.id);LS.set('deskXlOk',true);dmsg(app.name+' で開きました：'+it.name);return;}}
+    // 初めてのときはブラウザが「開きますか」と聞く（この間はソフトが反応したか分からない）ので、案内を出す
+    dmsg('');if(!LS.get('deskXlOk',false)){   // 一度でも開けたと分かったら、もう出さない
+      msg('表計算ソフトで開く','ブラウザに「○○を開きますか？」と出たら［開く］を押してください。「常に許可」にチェックを入れると、次からはダブルクリックだけで開きます。\n何も出ず開かないときは、この PC に Excel・LibreOffice がないか、フォルダの場所の登録が違います（何もない所を右クリック →［フォルダの場所を登録］）。');}}
+  finally{dXOpening=false;}}
+
 /* ---------- 開く（エディター / 別ウインドウ） ---------- */
 function dEdWin(key){const w=Math.min(screen.availWidth,1600),h=Math.min(screen.availHeight,1000);
   return window.open(location.pathname+'?'+key,'fp'+Date.now(),'width='+w+',height='+h+',left='+Math.max(0,(screen.availWidth-w)/2)+',top=0');}
 async function dOpenItem(it,newWin=true){
   if(!it)return;
+  if(it.kind==='xls'){dOpenExcel(it);return;}   // Excel は、この PC の Excel で元のファイルを開く
   if(newWin){const id='o'+Date.now();try{await dSet('open.'+id,{h:it.h,dir:DK.cur,path:DK.path,name:it.name});
       const w=dEdWin('open='+id);if(!w)msg('別ウインドウ','ポップアップがブロックされました。');else dlog('別ウインドウで開いた: '+it.name);}
     catch(e){msg('別ウインドウで開けません',e.message);}return;}
@@ -499,21 +570,29 @@ async function saveOut(blob,name,opt={}){
 }
 
 /* ---------- プレビュー（開かずに大きく確認） ---------- */
-const PV={it:null,doc:null,task:null,pg:1,n:1};
+const PV={it:null,doc:null,task:null,xv:null,pg:1,n:1};
 async function dPreview(it){
   if(!it)return;PV.it=it;PV.pg=1;$('#dkPrev').classList.add('show');const body=$('#pvBody');body.innerHTML='';
-  try{if(PV.task){try{await PV.task.destroy();}catch(e){}}PV.task=null;PV.doc=null;const f=await it.h.getFile();
+  try{if(PV.task){try{await PV.task.destroy();}catch(e){}}PV.task=null;PV.doc=null;PV.xv=null;const f=await it.h.getFile();
+    if(it.kind==='xls'){if(/\.xls$/i.test(it.name)){body.textContent='古い形式（.xls）の Excel は表示できません。Excel で開いて「.xlsx」形式で保存し直してください';return;}
+      body.textContent='読み込み中…';const v=await dXlsView(it,f);if(PV.it!==it)return;
+      if(v.noArea){body.textContent='この Excel には印刷範囲が設定されていません（印刷範囲のあるシートだけを、印刷したときの見た目で表示します）';return;}
+      PV.xv=v;PV.n=v.pages;await dPvShow();return;}
     if(it.kind==='img'){const img=new Image();img.src=URL.createObjectURL(f);body.appendChild(img);PV.n=1;dPvInfo();return;}
     let bytes=new Uint8Array(await f.arrayBuffer());if(it.kind==='fp'){const r=await dWorkFirst(bytes);if(!r){body.textContent='作業ファイルを表示できません';return;}bytes=r.bytes;}
     PV.task=dDoc(bytes);PV.doc=await PV.task.promise;PV.n=PV.doc.numPages;await dPvShow();}
   catch(e){body.textContent='表示できません: '+e.message;}
 }
-async function dPvShow(){if(!PV.doc)return;const pg=await PV.doc.getPage(PV.pg);const a=$('#dkArea');const v0=pg.getViewport({scale:1});
+async function dPvShow(){
+  if(PV.xv){const a=$('#dkArea'),dpr=window.devicePixelRatio||1,it=PV.it,i=PV.pg;const c0=await PV.xv.render(i-1,100);const ar=c0.height/c0.width;
+    const w=Math.min(a.clientWidth-40,(a.clientHeight-70)/ar);const cv=await PV.xv.render(i-1,w*dpr);if(PV.it!==it||PV.pg!==i)return;cv.style.width=w+'px';
+    const b=$('#pvBody');b.innerHTML='';b.appendChild(cv);dPvInfo();return;}
+  if(!PV.doc)return;const pg=await PV.doc.getPage(PV.pg);const a=$('#dkArea');const v0=pg.getViewport({scale:1});
   const sc=Math.min((a.clientWidth-40)/v0.width,(a.clientHeight-70)/v0.height)*(window.devicePixelRatio||1);const vp=pg.getViewport({scale:sc});
   const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;cv.style.width=vp.width/(window.devicePixelRatio||1)+'px';
   await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;const b=$('#pvBody');b.innerHTML='';b.appendChild(cv);dPvInfo();}
-function dPvInfo(){$('#pvInfo').textContent=PV.it.name+'　'+PV.pg+' / '+PV.n;}
-function dPvClose(){$('#dkPrev').classList.remove('show');if(PV.task){PV.task.destroy();PV.task=null;PV.doc=null;}}
+function dPvInfo(){$('#pvInfo').textContent=PV.it.name+'　'+PV.pg+' / '+PV.n+(PV.xv?'　（シート「'+PV.xv.sheetOf(PV.pg-1)+'」の印刷イメージ）':'');}
+function dPvClose(){$('#dkPrev').classList.remove('show');PV.xv=null;if(PV.task){PV.task.destroy();PV.task=null;PV.doc=null;}}
 function dPvDoc(d){const vis=DK.items.filter(i=>i.el&&i.el.isConnected);const i=vis.indexOf(PV.it)+d;if(i<0||i>=vis.length)return;DK.sel.clear();DK.sel.add(vis[i].name);dRefreshSel();dPreview(vis[i]);}
 $('#pvPrev').onclick=()=>{if(PV.pg>1){PV.pg--;dPvShow();}};$('#pvNext').onclick=()=>{if(PV.pg<PV.n){PV.pg++;dPvShow();}};
 $('#pvClose').onclick=dPvClose;$('#pvOpen').onclick=()=>{const it=PV.it;dPvClose();dOpenItem(it);};
@@ -579,6 +658,7 @@ document.addEventListener('drop',e=>{if(DK.on&&!e.defaultPrevented)e.preventDefa
 (async function deskBoot(){
   $('#dkSize').value=DK.size;
   const qp=new URLSearchParams(location.search);
+  if(qp.get('tool')){setView('tool');setTimeout(()=>tlBoot(qp.get('tool'),qp.get('job')));return;}
   if(qp.get('editor')){setView('editor');$('#toDesk').textContent='デスクを表示';return;}
   if(qp.get('open')){setView('editor');$('#toDesk').textContent='デスクを表示';try{const rec=await dGet('open.'+qp.get('open'));if(!rec)throw new Error('ファイルの情報を受け取れませんでした');
       if(rec.files){await addFiles(rec.files);dDel('open.'+qp.get('open'));return;}

@@ -5,6 +5,7 @@
   "description": "PDF_KOBO build dependencies (bundled into the single HTML file)",
   "license": "MIT",
   "dependencies": {
+    "exceljs": "4.4.0",
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.5.438",
     "qrcode-generator": "1.4.4"

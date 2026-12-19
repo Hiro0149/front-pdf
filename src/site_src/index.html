@@ -227,6 +227,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 <header id="hdr"><div class="wrap">
  <a class="logo" href="#top"><b>Front PDF</b><small>FRONT SOFTWORKS</small></a>
  <nav>
+  <a href="#new"><span lang="ja">新機能</span><span lang="en">New</span></a>
   <a href="#basics"><span lang="ja">できること</span><span lang="en">Features</span></a>
   <a href="#highlights"><span lang="ja">目玉機能</span><span lang="en">Highlights</span></a>
   <a href="#safety"><span lang="ja">安全性</span><span lang="en">Safety</span></a>
@@ -255,6 +256,32 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
   <div><i></i><span lang="ja">Windows / Mac / Chromebook</span><span lang="en">Windows / Mac / Chromebook</span></div>
  </div>
 </div><div class="scrollhint">SCROLL</div></div>
+
+<section id="new"><div class="wrap">
+ <div class="sec-head fade"><div class="num" style="font-size:40px;padding-top:12px">NEW</div><div><h2><span lang="ja">新機能 — v1.3.0</span><span lang="en">New in v1.3.0</span></h2><p><span lang="ja">PDF と Excel の行き来が、デスクからそのまま。</span><span lang="en">Move between PDF and Excel, right from the desk.</span></p></div></div>
+
+ <div class="feat fade">
+  <div class="ftxt">
+   <div class="tag">TOOLS · PDF ⇄ EXCEL</div>
+   <h3><span lang="ja">PDF を Excel に。Excel を「印刷したままの Excel」に。</span><span lang="en">PDF to Excel. Excel to a "print-ready" plain Excel.</span></h3>
+   <p lang="ja">デスクの［ツール］から、2 つの変換が使えます。サムネイルを［ツール］ボタンに重ねるだけで、PDF は「PDF → Excel」へ、Excel は「Excel → プレーン」へ自動で振り分けられます。変換はパソコンの中だけで行い、結果はダウンロードで受け取ります。</p>
+   <p lang="en">The desk's [Tools] button opens two converters. Just drop thumbnails onto [Tools] — PDFs go to "PDF → Excel" and Excel files to "Excel → Plain" automatically. Everything runs on your PC; results come back as downloads.</p>
+   <div class="scene"><div class="sct"><span lang="ja">2 つの変換</span><span lang="en">Two converters</span></div><ul><li lang="ja">PDF → Excel：罫線と文字の位置から、セル・結合・罫線・文字の大きさを再現。「データ優先（集計・貼り付け向け）」と「見た目優先（原本どおり）」を選べる</li><li lang="ja">Excel → プレーン Excel：印刷範囲だけを、印刷したときの見た目のまま「値と書式だけ」に。数式・リンク・非表示の行や列・コメントは残らないので、社外に渡す前の整理に</li><li lang="ja">文字のデータがある PDF が対象です（スキャンした PDF の文字は読み取れません）</li><li lang="en">PDF → Excel: rebuilds cells, merges, borders and font sizes from the PDF's lines and text. Choose "data first" (for totals and pasting) or "layout first" (looks like the original)</li><li lang="en">Excel → Plain Excel: keeps only the print areas, as they look when printed — values and formatting only. Formulas, links, hidden rows/columns and comments are removed; handy before sending a file outside your company</li><li lang="en">Works with PDFs that contain text data (scanned PDFs cannot be read)</li></ul></div>
+  </div>
+  <div class="panel fvis"><img src="demo_tools.gif" alt="デスクのサムネイルを［ツール］に重ねて、PDF と Excel を変換する様子" width="800" height="450" loading="lazy"></div>
+ </div>
+
+ <div class="feat rev fade">
+  <div class="ftxt">
+   <div class="tag">DESK × EXCEL</div>
+   <h3><span lang="ja">デスクに Excel も並ぶ。中身は「印刷イメージ」で。</span><span lang="en">Excel files on the desk, shown as print previews.</span></h3>
+   <p lang="ja">Excel のサムネイルは、印刷範囲の 1 ページ目を印刷したときの見た目です。Space キーで全ページの印刷イメージを確認でき、ダブルクリックするとパソコンの Excel（なければ LibreOffice）で元のファイルが開きます。印刷範囲が設定されていないファイルは × 印で、ひと目でわかります。</p>
+   <p lang="en">An Excel thumbnail shows page 1 of its print area as it will print. Press Space to page through the full print preview, or double-click to open the original file in Excel on your PC (or LibreOffice). Files with no print area are marked with an ×, so you can spot them at a glance.</p>
+   <div class="scene"><div class="sct"><span lang="ja">こんな時に</span><span lang="en">Use cases</span></div><ul><li lang="ja">見積書・請求書の Excel を、開かずに中身と印刷のされ方を確認</li><li lang="ja">印刷範囲の設定忘れを、印刷する前に見つける</li><li lang="ja">PDF・画像・Excel を同じフォルダで一緒に整理（枠の色：PDF＝赤、作業ファイル＝青、画像＝紫、Excel＝緑）</li><li lang="en">Check quotes and invoices in Excel — content and print layout — without opening them</li><li lang="en">Catch a missing print area before you print</li><li lang="en">Organize PDFs, images and Excel files together (frames: PDF red, work file blue, image purple, Excel green)</li></ul></div>
+  </div>
+  <div class="panel fvis"><img src="feat_xls_preview.jpg" alt="デスクで Excel の印刷イメージを表示したところ" width="1280" height="720" loading="lazy"></div>
+ </div>
+</div></section>
 
 <section id="basics"><div class="wrap">
  <div class="sec-head fade"><div class="num">01</div><div><h2><span lang="ja">何ができるソフト？</span><span lang="en">What is Front PDF?</span></h2><p><span lang="ja">PDF に書き込む・まとめる・分ける。ふだんの PDF 作業が、これひとつで。</span><span lang="en">Write on, combine and split PDFs — everyday PDF work in one tool.</span></p></div></div>
@@ -287,8 +314,8 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
   <div class="ftxt">
    <div class="tag">DESK</div>
    <h3><span lang="ja">PC のフォルダが、自分の「デスク」になる。</span><span lang="en">Your PC folders become your own desk.</span></h3>
-   <p lang="ja">デスク画面では、フォルダの中の PDF・作業ファイル・画像が大きめのサムネイルで並びます。机の上に書類を広げるように好きな場所へ置いて、重ねれば結合、左のフォルダへドラッグすれば移動。JPEG や PNG も扱えるので、文書と写真や画像を1つの書類にまとめられます。</p>
-   <p lang="en">The desk shows a folder's PDFs, work files and images as large thumbnails. Spread them out like papers on a desk, drop one onto another to merge, drag to a folder on the left to move. JPEG and PNG work too, so you can combine documents with photos and images into a single file.</p>
+   <p lang="ja">デスク画面では、フォルダの中の PDF・作業ファイル・画像・Excel が大きめのサムネイルで並びます。机の上に書類を広げるように好きな場所へ置いて、重ねれば結合、左のフォルダへドラッグすれば移動。JPEG や PNG も扱えるので、文書と写真や画像を1つの書類にまとめられます。</p>
+   <p lang="en">The desk shows a folder's PDFs, work files, images and Excel files as large thumbnails. Spread them out like papers on a desk, drop one onto another to merge, drag to a folder on the left to move. JPEG and PNG work too, so you can combine documents with photos and images into a single file.</p>
    <div class="scene"><div class="sct"><span lang="ja">デスクでできること</span><span lang="en">On the desk</span></div><ul><li lang="ja">プレビューで、開かなくても中身をページ送りで確認</li><li lang="ja">ダブルクリックで別ウインドウのエディターが開き、［PDF保存］で元の PDF をそのまま更新</li><li lang="ja">結合・ページごとにばらす・名前変更・印刷。間違えても［元に戻す］で何回でも戻せる</li><li lang="ja">Box Drive などの共有フォルダにも対応（Edge / Chrome）</li><li lang="en">Preview any document page by page without opening it</li><li lang="en">Double-click to open the editor in its own window; [Save PDF] updates the original file</li><li lang="en">Merge, split, rename and print — and undo as many times as you like</li><li lang="en">Works with shared folders such as Box Drive (Edge / Chrome)</li></ul></div>
   </div>
   <div class="panel fvis"><video lang="ja" src="demo_desk.mp4" poster="demo_desk.jpg" width="1280" height="720" autoplay muted loop playsinline preload="metadata" aria-label="Front PDF デスクの操作の様子"></video><img lang="en" src="feat_desk.jpg" alt="Front PDF Desk" width="1280" height="800" loading="lazy"></div>
@@ -468,6 +495,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 <section id="faq"><div class="wrap">
  <div class="sec-head fade"><div class="num">08</div><div><h2><span lang="ja">よくある質問</span><span lang="en">FAQ</span></h2></div></div>
  <div class="fade">
+ <details><summary><span lang="ja">PDF を Excel にできますか？</span><span lang="en">Can it convert PDF to Excel?</span></summary><p lang="ja">はい（v1.3.0 から）。デスクの［ツール］の「PDF → Excel」で、表の罫線や文字の位置をもとに Excel を作ります。変換はパソコンの中だけで行います。文字のデータがある PDF が対象で、スキャンした PDF（文字が画像になっているもの）は読み取れません。</p><p lang="en">Yes, since v1.3.0. "PDF → Excel" under the desk's [Tools] builds an Excel file from the PDF's table lines and text positions, entirely on your PC. It needs PDFs that contain text data; scanned PDFs (text as images) cannot be read.</p></details>
  <details><summary><span lang="ja">Adobe Acrobat の代わりになりますか？</span><span lang="en">Can it replace Adobe Acrobat?</span></summary><p lang="ja">PDF の結合・分割・並べ替え・回転、書き込み、付箋、ハンコ、黒塗りといった日常的な作業なら代わりになります。既存の文字の書き換え・OCR・電子署名・フォーム作成など高度な機能が必要な場合は Acrobat をお使いください。</p><p lang="en">For everyday work — merging, splitting, reordering, rotating, annotating, sticky notes, stamps and black-out — yes. For editing existing text, OCR, digital signatures or forms, use Acrobat.</p></details>
  <details><summary><span lang="ja">DocuWorks との違いは？</span><span lang="en">How is it different from DocuWorks?</span></summary><p lang="ja">Front PDF は PDF をそのまま扱う無料ソフトで、インストールが要りません。貼り紙型の付箋や、フォルダの書類をサムネイルで並べる「デスク」など、DocuWorks に近い使い勝手を目指しています。たまに少し編集するだけの方に向いています。</p><p lang="en">Front PDF works on PDFs directly, is free and needs no installation. Its paper-style sticky notes and thumbnail "desk" aim for a familiar feel, suited to people who only edit occasionally.</p></details>
  <details><summary><span lang="ja">インストールできない会社のパソコンでも使えますか？</span><span lang="en">Does it work on a locked-down work PC?</span></summary><p lang="ja">はい。exe ではなく HTML ファイル1つなので、インストールや管理者権限は要りません。Edge や Chrome で開けば動きます。ただし、ソフトの利用に関する社内の規程は事前にご確認ください。</p><p lang="en">Yes. It is a single HTML file, not an exe, so no installation or admin rights are needed. It runs in Edge or Chrome. Please check your organization's software policy first.</p></details>
